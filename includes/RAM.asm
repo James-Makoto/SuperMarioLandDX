@@ -27,7 +27,7 @@ SETREV1 15
 .ENDS
 
 .BANK BANK_ROUTINES SLOT 1
-.SECTION "RAM Code source in ROM" SIZE $400 FREE
+.SECTION "RAM Code source in ROM" SIZE RAMCODE_LENGTH FREE
  RAMCodeSource:
 	@Lookup: 	.INCLUDE "./includes/RAM/look_up.s" NAMESPACE "ROM"
 	@ShootGFX:	.INCLUDE "./includes/RAM/shooting_gfx.s" NAMESPACE "ROM"
@@ -38,9 +38,12 @@ SETREV1 15
 .ENDS
 
 
+; SLOT 2 gives these labels their execution addresses in fixed WRAM.
+; Keep the source and runtime copies identically sized and ordered.
+; Do not move this block back into cartridge SRAM ($A000-$BFFF).
 .BANK BANK_ROUTINES SLOT 2
-.ORGA $A000
-.SECTION "RAM Code" SIZE $400 FORCE
+.ORGA RAMCODE_START
+.SECTION "RAM Code" SIZE RAMCODE_LENGTH FORCE
  RAMCode:
 	@LookUp:	.INCLUDE "./includes/RAM/look_up.s" NAMESPACE "RAM"
 	@ShootGFX:	.INCLUDE "./includes/RAM/shooting_gfx.s" NAMESPACE "RAM"

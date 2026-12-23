@@ -7,21 +7,30 @@
 ; ***  HEADER & INCLUDES  ***
 ; ***************************
 
+; 3DS GBC VC compatibility: execute the shared routines from fixed WRAM.
+; $C800-$CA3F is the original tile overlay; $CF00-$CFFF stays free for
+; the downward-growing stack initialized at $CFFF. SRAM remains save data.
+.DEFINE RAMCODE_START $CB00
+.DEFINE RAMCODE_LENGTH $0400
+.ASSERT RAMCODE_START >= $CB00
+.ASSERT RAMCODE_START+RAMCODE_LENGTH <= $CF00
+
 .MEMORYMAP
 	DEFAULTSLOT 1
 	SLOTSIZE $4000
 	SLOT 0 $0000
 	SLOT 1 $4000
-	SLOT 2 $A000
+	SLOT 2 RAMCODE_START	; Assembly alias; only RAMCODE_LENGTH bytes are used
 .ENDME
 
+.ROMSIZE $03				; Header: 256 KiB / 16 banks (explicit for WLA-DX)
 .ROMBANKSIZE $4000
 .ROMBANKS 16					; ROM expanded to 4x the original size
 .RAMSIZE 2						; RAM expanded to 8kB (1 bank)
 .ROMGBCONLY
 .COMPUTEGBCOMPLEMENTCHECK
 .COMPUTEGBCHECKSUM
-.CARTRIDGETYPE $1B				; Ported it to MBC3 and added battery. This game doesn't need specific fixes for it.
+.CARTRIDGETYPE $1B				; MBC5 + RAM + battery (8 KiB SRAM)
 
 .BACKGROUND "sml.gb"			; Backgrounded ROM is 4 banks
 
@@ -50,7 +59,7 @@
 .INCLUDE "includes/fixes.asm"
 .INCLUDE "includes/titlescreen.asm"
 .INCLUDE "includes/text.asm"
-.INCLUDE "includes/RAM.asm"				; Routines copied to RAM during initialization
+.INCLUDE "includes/RAM.asm"				; Routines copied to fixed WRAM during initialization
 .INCLUDE "includes/physics.asm"
 
 ; ***************
@@ -256,7 +265,8 @@ SETREV1 9
 	ld ($5000),a
 	ld (SVBK),a
 
-	WRITEDATA RAMCodeSource $A000
+	; Reload executable code on every title initialization, including soft reset.
+	WRITEDATA RAMCodeSource RAMCode
 
 	ld a,(MemoryInitialized)	; Flag
 	cp $77
